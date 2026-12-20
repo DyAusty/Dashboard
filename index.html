@@ -1,0 +1,23 @@
+<!doctype html><html lang="lt"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SPY strategijų rezultatai</title><style>
+*{box-sizing:border-box}body{margin:0 auto;padding:32px 18px;max-width:920px;background:#101d28;color:#f2f6f7;font:16px/1.5 system-ui}h1{font-size:clamp(28px,6vw,48px);margin:8px 0}small,footer{color:#abc3ce}select{font:inherit;padding:8px;margin:12px;border-radius:6px}section{background:#1b303e;padding:18px;border-radius:12px;margin:16px 0}#metrics{display:flex;gap:22px;flex-wrap:wrap}strong{display:block;color:#86e3cf;font-size:22px}canvas{width:100%;height:220px}table{width:100%;border-collapse:collapse;text-align:right}td,th{padding:7px;border-bottom:1px solid #38505d}th:first-child,td:first-child{text-align:left}</style>
+<small>Demonstraciniai duomenys · versija 4296d58a</small><h1>SPY strategijų rezultatai</h1>
+<label>Strategija <select id="pick"></select></label><section id="metrics"></section>
+<section><h2>Kapitalas uždarius pozicijas ($)</h2><canvas id="chart"></canvas></section>
+<section><h2>Sandoriai</h2><table><thead><tr><th>Data</th><th>P/L ($)</th><th>Kapitalas ($)</th></tr></thead><tbody id="ledger"></tbody></table></section>
+<footer>Pradinis kapitalas $2 000 kiekvienai strategijai. Vienas 100 akcijų kontraktas kiekvienai spredo kojai. Įtrauktos CSV nurodytos išlaidos. Atsiskaitymas pagal vidinę vertę termino pabaigoje.</footer>
+<script>const data={"SPY put spread": [{"date": "2024-01-02", "pnl": 108.0, "equity": 2108.0}, {"date": "2024-01-03", "pnl": -92.0, "equity": 2016.0}, {"date": "2024-01-04", "pnl": 108.0, "equity": 2124.0}, {"date": "2024-01-05", "pnl": 108.0, "equity": 2232.0}, {"date": "2024-01-08", "pnl": 108.0, "equity": 2340.0}], "SPY call spread": [{"date": "2024-01-02", "pnl": 118.0, "equity": 2118.0}, {"date": "2024-01-03", "pnl": 118.0, "equity": 2236.0}, {"date": "2024-01-04", "pnl": 118.0, "equity": 2354.0}, {"date": "2024-01-05", "pnl": -182.0, "equity": 2172.0}, {"date": "2024-01-08", "pnl": 18.0, "equity": 2190.0}]};
+const el=id=>document.getElementById(id);
+for(const name of Object.keys(data))el('pick').add(new Option(name,name));
+function draw(){
+ const trades=data[el('pick').value], values=[2000,...trades.map(t=>t.equity)];
+ let peak=2000,dd=0;for(const x of values){peak=Math.max(peak,x);dd=Math.max(dd,100*(1-x/peak))}
+ const gains=trades.reduce((s,t)=>s+Math.max(0,t.pnl),0), losses=trades.reduce((s,t)=>s+Math.max(0,-t.pnl),0);
+ el('metrics').replaceChildren(); for(const [key,val] of [['Grynasis P/L','$'+(values.at(-1)-2000).toFixed(2)],['Pelningi sandoriai',(100*trades.filter(t=>t.pnl>0).length/trades.length).toFixed(1)+'%'],['Maks. nuosmukis',dd.toFixed(1)+'%'],['Profit factor',losses?(gains/losses).toFixed(2):'—']]){
+ const box=document.createElement('div');box.textContent=key;const b=document.createElement('strong');b.textContent=val;box.append(b);el('metrics').append(box)}
+ el('ledger').replaceChildren();for(const t of trades){const r=el('ledger').insertRow();for(const v of [t.date,t.pnl.toFixed(2),t.equity.toFixed(2)])r.insertCell().textContent=v}
+ const c=el('chart'),w=c.width=c.clientWidth,h=c.height=220,ctx=c.getContext('2d');
+ const low=values.reduce((a,b)=>Math.min(a,b)),high=values.reduce((a,b)=>Math.max(a,b));
+ ctx.fillStyle='#c2dce4';ctx.fillText(high.toFixed(0),0,16);ctx.fillText(low.toFixed(0),0,h-18);ctx.fillText(trades.at(-1).date,w-65,h);ctx.fillText('Pradžia',40,h);
+ ctx.strokeStyle='#86e3cf';ctx.lineWidth=3;ctx.beginPath();values.forEach((v,i)=>{const x=40+i*(w-48)/(values.length-1),y=14+(high-v)*(h-38)/(high-low||1);if(i)ctx.lineTo(x,y);else ctx.moveTo(x,y)});ctx.stroke()}
+ el('pick').onchange=draw;window.addEventListener('resize',draw);draw()</script></html>
